@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+data/
+tests/.probe/
+tests/.e2e/
+tests/.mcp/
+tests/.live/
+prompts/
+report.txt
+*.log
