@@ -34,6 +34,7 @@ Claude Code ──HTTP/SSE──▶ claudebridge ──CDP──▶ Chromium (he
 - [Architecture](#architecture)
 - [Troubleshooting](#troubleshooting)
 - [Testing](#testing)
+- [Verification status](docs/VERIFY.md)
 - [Security notes](#security-notes)
 - [FAQ](#faq)
 - **[Full documentation](docs/README.md)** — usage recipes, API reference, Claude Code

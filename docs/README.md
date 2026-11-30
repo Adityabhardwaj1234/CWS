@@ -10,6 +10,7 @@
 | [CLOUDFLARE.md](CLOUDFLARE.md) | bot detection findings, headless mode |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | ordered diagnosis |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | module map, request path, design rules |
+| [VERIFY.md](VERIFY.md) | what is tested, what needs a live account |
 
 Start with the top-level [README](../README.md); quick start is
 `accounts add` → `serve` → `install` → `claude`.
