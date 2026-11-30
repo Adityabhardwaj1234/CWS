@@ -313,3 +313,118 @@ async def test_api_hello_probe(client_factory):
     client, _ = await client_factory(FakeTransport())
     assert (await client.get("/api/hello")).status_code == 200
     assert (await client.head("/api/hello")).status_code == 200
+
+
+# --------------------------------------------------------------------------
+# prompt robustness
+# --------------------------------------------------------------------------
+
+
+async def test_unicode_and_emoji_stream_intact(client_factory):
+    transport = FakeTransport(script=[[ChatEvent("text", "héllo 😀 世界"), ChatEvent("text", " ✓")]])
+    client, _ = await client_factory(transport)
+    async with client.stream("POST", "/v1/messages", json=body()) as response:
+        events = await read_sse(response)
+    text = "".join(d["delta"].get("text", "") for n, d in events if n == "content_block_delta")
+    assert text == "héllo 😀 世界 ✓"
+
+
+async def test_huge_tool_description_is_trimmed(client_factory):
+    transport = FakeTransport(script=[["ok"]])
+    client, bridge = await client_factory(transport)
+    big = dict(READ_TOOL, description="x" * 5000)
+    await client.post("/v1/messages", json=body(tools=[big], stream=False))
+    prompt = transport.calls[0]["prompt"]
+    assert "x" * 4000 not in prompt          # trimmed
+    assert '"name":"Read"' in prompt          # but kept
+
+
+async def test_system_block_list_with_cache_control(client_factory):
+    transport = FakeTransport(script=[["ok"]])
+    client, _ = await client_factory(transport)
+    system = [
+        {"type": "text", "text": "first rule", "cache_control": {"type": "ephemeral"}},
+        {"type": "text", "text": "second rule"},
+    ]
+    response = await client.post("/v1/messages", json=body(system=system, stream=False))
+    assert response.status_code == 200
+    prompt = transport.calls[0]["prompt"]
+    assert "first rule" in prompt and "second rule" in prompt
+
+
+async def test_tool_result_with_image_block(client_factory):
+    transport = FakeTransport(script=[["ok"]])
+    client, _ = await client_factory(transport)
+    messages = [
+        {"role": "user", "content": [{"type": "text", "text": "screenshot it"}]},
+        {"role": "assistant", "content": [
+            {"type": "tool_use", "id": "t1", "name": "Screenshot", "input": {}}
+        ]},
+        {"role": "user", "content": [
+            {"type": "tool_result", "tool_use_id": "t1", "content": [
+                {"type": "text", "text": "captured"},
+                {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": "AA"}},
+            ]}
+        ]},
+    ]
+    response = await client.post("/v1/messages", json=body(messages=messages, stream=False))
+    assert response.status_code == 200
+    prompt = transport.calls[0]["prompt"]
+    assert "captured" in prompt and "image/png" in prompt
+
+
+async def test_requires_token_when_configured(client_factory, settings):
+    transport = FakeTransport(script=[["ok"]])
+    client, _ = await client_factory(transport)
+    settings.auth_token = "secret"
+    assert (await client.post("/v1/messages", json=body(stream=False))).status_code == 401
+    ok = await client.post(
+        "/v1/messages", json=body(stream=False), headers={"x-api-key": "secret"}
+    )
+    assert ok.status_code == 200
+    bearer = await client.post(
+        "/v1/messages", json=body(stream=False), headers={"authorization": "Bearer secret"}
+    )
+    assert bearer.status_code == 200
+
+
+# --------------------------------------------------------------------------
+# quota → account parking / waiting
+# --------------------------------------------------------------------------
+
+
+async def test_quota_parks_account_until_exact_reset(settings):
+    settings.max_attempts = 1
+    snapshot = quota_mod.parse_quota(QUOTA_BODY)
+    error = TransportError("5-hour limit reached", kind="quota", reset_at=snapshot.resets_at, quota=snapshot)
+    transport = FakeTransport(script=[[error]])
+    bridge = Bridge(settings, transport)
+    await bridge.start()
+    try:
+        async for _ in bridge.engine.complete(messages=[{"role": "user", "content": "hi"}]):
+            pass
+    finally:
+        await bridge.stop()
+    account = bridge.store.all()[0]
+    assert account.status == "limited"
+    assert account.reset_at == snapshot.resets_at
+    assert account.meta["quota"]["exhausted"] is True
+
+
+async def test_quota_reset_imminent_is_waited_out(settings):
+    settings.max_attempts = 2
+    import time as _time
+
+    soon = _time.time() + 0.2
+    error = TransportError("5-hour limit reached", kind="quota", reset_at=soon)
+    transport = FakeTransport(script=[[error], ["recovered"]])
+    bridge = Bridge(settings, transport)
+    await bridge.start()
+    try:
+        events = []
+        async for event in bridge.engine.complete(messages=[{"role": "user", "content": "hi"}]):
+            events.append(event)
+    finally:
+        await bridge.stop()
+    assert "".join(e.text for e in events if e.kind == "text") == "recovered"
+    assert bridge.store.all()[0].status == "ok"
