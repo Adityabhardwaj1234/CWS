@@ -215,6 +215,7 @@ class ModelCatalog:
     async def refresh_from(self, transport, account_ids: list[str]) -> list[ModelInfo]:
         """Ask every account for its model list; first success wins, rest merge."""
         collected: list[ModelInfo] = []
+        live = getattr(transport, "name", "") != "mock"
         for account_id in account_ids:
             try:
                 models = await transport.models(account_id)
@@ -224,7 +225,10 @@ class ModelCatalog:
                 self._per_account[account_id] = models
                 collected.extend(models)
         if collected:
-            self.merge(collected)
+            if live:
+                # a successful live read is the whole truth: drop cached leftovers
+                self._models = []
+            self.merge(collected, source="live")
         return self.all()
 
     def account_models(self, account_id: str) -> list[ModelInfo] | None:

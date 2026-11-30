@@ -127,6 +127,7 @@ class ApiTransport:
         self.settings = settings
         self._orgs: dict[str, str] = {}
         self._models: dict[str, tuple[float, list[ModelInfo]]] = {}
+        self._dom_transport = None
         self._ready_pages: set[int] = set()
 
     # ------------------------------------------------------------------
@@ -241,8 +242,18 @@ class ApiTransport:
             if models:
                 found = models
                 break
+        if not found:
+            # the web API exposes no model list - read the picker instead
+            found = await self._dom().discover_models(holder.page)
         self._models[account_id] = (time.time(), found)
         return found
+
+    def _dom(self):
+        if self._dom_transport is None:
+            from .dom import DomTransport
+
+            self._dom_transport = DomTransport(self.browser, self.store, self.settings)
+        return self._dom_transport
 
     # ------------------------------------------------------------------
     async def _create_conversation(self, holder: AccountPage, org: str) -> str:

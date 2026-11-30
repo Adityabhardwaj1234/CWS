@@ -158,7 +158,9 @@ class Bridge:
             await self.engine.aclose()
 
     async def refresh_models(self) -> list[dict[str, Any]]:
-        accounts = [a.id for a in self.store.all() if a.usable][:3]
+        everything = self.store.all()
+        # a cooling-down account can still list models
+        accounts = [a.id for a in ([a for a in everything if a.usable] or everything)][:3]
         if accounts:
             await self.catalog.refresh_from(self.transport, accounts)
         return self.catalog.public()

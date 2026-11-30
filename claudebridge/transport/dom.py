@@ -297,7 +297,7 @@ class DomTransport:
         holder = await self._holder(account_id)
         async with holder.lock:
             await self._ensure_page(holder, fresh=not (holder.page.url or "").startswith(CLAUDE_AI_BASE))
-            found = await self._discover_models(holder.page)
+            found = await self.discover_models(holder.page)
         self._model_cache[account_id] = (time.time(), found)
         return found
 
@@ -369,7 +369,10 @@ class DomTransport:
             )
         return found
 
-    async def _discover_models(self, page) -> list[ModelInfo]:
+    async def discover_models(self, page) -> list[ModelInfo]:
+        # needs the DOM helpers even when the page belongs to another transport
+        if not await self._eval(page, "() => !!window.__cb"):
+            await self._eval(page, DOM_HELPERS)
         found: dict[str, ModelInfo] = {}
         try:
             if not await self._open_model_menu(page):

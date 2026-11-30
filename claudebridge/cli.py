@@ -280,7 +280,9 @@ async def cmd_models(args, settings: Settings) -> int:
     catalog = ModelCatalog(settings.models_cache_file, default_model=settings.default_model)
     store = AccountStore(settings.accounts_file, quota_cooldown=settings.quota_cooldown)
     if args.refresh:
-        accounts = [a for a in store.all() if a.usable][:3]
+        # a cooling-down account can still list models
+        everything = store.all()
+        accounts = ([a for a in everything if a.usable] or everything)[:3]
         if accounts:
             browser = BrowserManager(settings)
             try:

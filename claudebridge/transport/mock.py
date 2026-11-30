@@ -31,9 +31,9 @@ class MockTransport:
         self.scenarios = scenarios or []
         self.calls: list[dict[str, Any]] = []
         self._models = [
-            ModelInfo("claude-sonnet-4-5-20250929", "Sonnet 4.5 (mock)", "sonnet", source="mock"),
-            ModelInfo("claude-opus-4-5-20251101", "Opus 4.5 (mock)", "opus", source="mock"),
-            ModelInfo("claude-haiku-4-5-20251001", "Haiku 4.5 (mock)", "haiku", source="mock"),
+            ModelInfo("claude-sonnet-4-5-20250929", "Sonnet 4.5", "sonnet", source="mock"),
+            ModelInfo("claude-opus-4-5-20251101", "Opus 4.5", "opus", source="mock"),
+            ModelInfo("claude-haiku-4-5-20251001", "Haiku 4.5", "haiku", source="mock"),
         ]
         self._quota_remaining: dict[str, int] = {}
         self._fail_next: dict[str, str] = {}  # account -> kind
