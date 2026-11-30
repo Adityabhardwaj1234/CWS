@@ -36,6 +36,8 @@ Claude Code ──HTTP/SSE──▶ claudebridge ──CDP──▶ Chromium (he
 - [Testing](#testing)
 - [Security notes](#security-notes)
 - [FAQ](#faq)
+- **[Full documentation](docs/README.md)** — usage recipes, API reference, Claude Code
+  compatibility, tool protocol, quota model, Cloudflare notes, troubleshooting
 
 ---
 
@@ -102,6 +104,9 @@ python -m claudebridge serve --token secret       # start the API
 python -m claudebridge install --token secret     # point Claude Code at it
 claude -p "create hello.txt with the text hi"     # done
 ```
+
+Day-to-day recipes (services, backups, client SDKs): [docs/USAGE.md](docs/USAGE.md).
+Claude Code specifics and limits: [docs/CLAUDE-CODE.md](docs/CLAUDE-CODE.md).
 
 `install` writes `ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_MODEL`
 and `ANTHROPIC_SMALL_FAST_MODEL` into `~/.claude/settings.json` (honours
@@ -181,6 +186,8 @@ Exit codes: `0` ok, `1` problem (used by `doctor`, `selftest`, `verify`).
 
 ## HTTP API
 
+Full request/response/error reference: [docs/API.md](docs/API.md).
+
 Anthropic-compatible. Auth via `x-api-key` or `Authorization: Bearer`, both equal
 to `--token` (omit `--token` to disable auth).
 
@@ -207,6 +214,8 @@ Error bodies are Anthropic-shaped. Status codes: `400` bad request, `401` auth,
 overloaded_error` when every account is cooling down, `500` otherwise.
 
 ## Tool support
+
+Design and guarantees: [docs/TOOL-PROTOCOL.md](docs/TOOL-PROTOCOL.md).
 
 The web UI has no native function calling, so the bridge teaches the model a
 text protocol: it finishes a turn with
@@ -249,6 +258,8 @@ Requested ids resolve in this order: exact id → display name → family alias
 
 ## Accounts, rotation and quota
 
+Details and budgeting: [docs/QUOTA.md](docs/QUOTA.md).
+
 - **Rotation**: requests spread across usable accounts, avoiding ones already busy; a
   failing account is skipped and cooled down.
 - **Quota**: the API's 429 payload (`5h` / `7d` windows, `resetsAt`) is parsed. The
@@ -266,6 +277,8 @@ account-5666       limited     5-hour limit reached - resets in 3h18m
 ```
 
 ## Headless mode and Cloudflare
+
+Measurement notes: [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 claude.ai sits behind Cloudflare. The bridge runs **modern headless Chrome**
 (`--headless=new`): no window, real rendering, real fingerprints.
@@ -317,6 +330,8 @@ request stats, login and verify buttons, recent turns.
 
 ## Architecture
 
+Module map and invariants: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ```
 claudebridge/
   server.py      FastAPI surface (Anthropic API, admin, /usage)
@@ -336,6 +351,8 @@ transport → SSE events → Anthropic frames. `wire.py` serves the streaming an
 non-streaming paths from one accumulator so they cannot drift.
 
 ## Troubleshooting
+
+Ordered diagnosis: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 | Symptom | Fix |
 | --- | --- |
