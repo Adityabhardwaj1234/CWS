@@ -33,7 +33,14 @@ Check first:
 python -m claudebridge usage      # wait for 5-hour reset if `limited`
 ```
 
-- [ ] `python -m claudebridge doctor` → `chromium ok`, `/api/organizations 200`
+_Run 2026-11-30 16:09 (account limited, 2h41m left in the window):_
+
+- [x] `python -m claudebridge doctor` → `chromium ok`, `/api/organizations 200`, cookies
+      valid, headless. Browser + API reachable while the quota is spent.
+- [x] live `/health`, `/v1/models` (13 models from the picker), `/usage`
+- [x] live `POST /v1/messages` while limited → `event: error` with
+      `rate_limit_error`, `retry in 155m`, account parked at the parsed reset
+      (`resets_at` 1796044800) — no hang, no 529
 - [ ] `python -m claudebridge selftest "Reply with exactly: bridge works"`
 - [ ] `CLAUDEBRIDGE_BACKEND=dom python -m claudebridge selftest "Reply with exactly: dom works"`
 - [ ] `python tests/_e2e_real.py` → write / read / bash / continue / long all `ok: true`
