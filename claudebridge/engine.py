@@ -399,6 +399,17 @@ class Engine:
                     if snapshot is not None:
                         await self.store.set_quota(account.id, snapshot.as_dict())
                     await self.store.mark_limited(account.id, exc.reset_at, str(exc))
+                    wait = (exc.reset_at or 0) - time.time()
+                    if not emitted_text and not emitted_tool and 0 < wait <= SHORT_RESET_WAIT:
+                        # the window reopens momentarily - waiting beats failing
+                        log.info("quota resets in %.0fs, waiting for %s", wait, account.name)
+                        await asyncio.sleep(wait + 1.0)
+                        await self.store.update(account.id, status="ok", reason="", reset_at=0.0)
+                        tried.discard(account.id)
+                        session.account_id = ""
+                        session.conversation_id = ""
+                        session.message_count = 0
+                        continue
                 else:
                     await self.store.mark_failure(account.id, str(exc))
                 self.log_turn(
@@ -495,6 +506,10 @@ class Engine:
                 await iterator.aclose()  # type: ignore[attr-defined]
             except Exception:
                 pass
+
+
+# a quota reset this close is worth waiting out inside the request
+SHORT_RESET_WAIT = 240.0
 
 
 class _QuotaRotation(Exception):

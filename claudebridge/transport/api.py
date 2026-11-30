@@ -24,6 +24,11 @@ from .sse import event_from_object, split_sse
 
 log = logging.getLogger("claudebridge.transport.api")
 
+# buffer polling cadence (seconds): tight while tokens flow, relaxed when quiet
+POLL_FAST = 0.04
+POLL_IDLE = 0.08
+POLL_MAX = 0.3
+
 # playwright passes a single argument, so the JS destructures the tuple
 SEND_JS = """
 ([id, url, body]) => {
@@ -324,17 +329,27 @@ class ApiTransport:
         deadline = time.time() + timeout
 
         attempt = 0
+        delay = POLL_IDLE
+        quiet = 0
         while True:
             await page.evaluate(SEND_JS, [channel, url, body])
             retry_wait: float | None = None
             if time.time() > deadline:
                 raise TransportError("stream timed out", kind="timeout")
-            await asyncio.sleep(0.08)
+            await asyncio.sleep(delay)
             try:
                 packets = await page.evaluate("() => (window.__cbDrain ? window.__cbDrain() : [])")
             except Exception as exc:  # page navigated away mid-stream
                 raise TransportError(f"page lost during stream: {exc}", kind="network")
 
+            if packets:
+                # data is flowing: poll tight, then back off while quiet
+                quiet = 0
+                delay = POLL_FAST
+            else:
+                quiet += 1
+                if quiet > 3:
+                    delay = min(delay * 2, POLL_MAX)
             for packet in packets or []:
                 if packet.get("ch") not in (channel, None):
                     continue

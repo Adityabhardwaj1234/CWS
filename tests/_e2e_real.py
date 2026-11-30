@@ -34,6 +34,15 @@ def main():
                     log(f"health: {json.loads(r.read())}"); break
             except Exception:
                 time.sleep(1)
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/usage", timeout=5) as r:
+            usage = json.loads(r.read())
+        exhausted = [
+            a for a in usage.get("accounts", [])
+            if (a.get("quota") or {}).get("exhausted")
+        ]
+        if exhausted:
+            q = exhausted[0]["quota"]
+            log(f"quota exhausted ({q.get('window')}, resets in {int(q.get('reset_in', 0) // 60)}m) - live run will 429")
         cfg = WORK / ".claude-config"; cfg.mkdir(exist_ok=True)
         cenv = dict(os.environ)
         cenv.update({
