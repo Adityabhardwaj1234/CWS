@@ -76,7 +76,8 @@ class Settings:
     max_tool_calls_per_turn: int = 16
 
     # --- accounts ---------------------------------------------------------
-    quota_cooldown: float = 5 * 3600.0  # default when the site gives no reset time
+    quota_cooldown: float = 5 * 3600
+    wait_quota: float = 240.0  # wait out a quota reset this close instead of returning 429
     error_cooldown: float = 45.0
     login_recheck: float = 180.0  # retry a "needs_login" account after this long
     max_consecutive_failures: int = 3
@@ -155,6 +156,7 @@ class Settings:
         s.max_attempts = _int(g("CLAUDEBRIDGE_MAX_ATTEMPTS"), s.max_attempts)
 
         s.quota_cooldown = _float(g("CLAUDEBRIDGE_QUOTA_COOLDOWN"), s.quota_cooldown)
+        s.wait_quota = _float(g("CLAUDEBRIDGE_WAIT_QUOTA"), s.wait_quota)
         s.error_cooldown = _float(g("CLAUDEBRIDGE_ERROR_COOLDOWN"), s.error_cooldown)
         s.login_recheck = _float(g("CLAUDEBRIDGE_LOGIN_RECHECK"), s.login_recheck)
         s.idle_account_ttl = _float(g("CLAUDEBRIDGE_IDLE_ACCOUNT_TTL"), s.idle_account_ttl)

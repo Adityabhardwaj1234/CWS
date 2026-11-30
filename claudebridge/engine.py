@@ -400,7 +400,7 @@ class Engine:
                         await self.store.set_quota(account.id, snapshot.as_dict())
                     await self.store.mark_limited(account.id, exc.reset_at, str(exc))
                     wait = (exc.reset_at or 0) - time.time()
-                    if not emitted_text and not emitted_tool and 0 < wait <= SHORT_RESET_WAIT:
+                    if not emitted_text and not emitted_tool and 0 < wait <= self.settings.wait_quota:
                         # the window reopens momentarily - waiting beats failing
                         log.info("quota resets in %.0fs, waiting for %s", wait, account.name)
                         await asyncio.sleep(wait + 1.0)

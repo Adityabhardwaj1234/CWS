@@ -305,6 +305,7 @@ Environment variables (all optional):
 | `CLAUDEBRIDGE_BROWSER_CHANNEL` | – | `chrome`, `msedge`, … |
 | `CLAUDEBRIDGE_DATA_DIR` | `./data` | state, caches, accounts |
 | `CLAUDEBRIDGE_QUOTA_COOLDOWN` | `18000` | fallback cooldown (s) |
+| `CLAUDEBRIDGE_WAIT_QUOTA` | `240` | wait out a quota reset closer than this instead of 429 |
 | `CLAUDEBRIDGE_SESSION_MODE` | `reuse` | `stateless` disables reuse |
 | `CLAUDEBRIDGE_MAX_HISTORY_CHARS` | `180000` | prompt history budget |
 | `CLAUDEBRIDGE_LOG_LEVEL` | `INFO` | `DEBUG` for wire dumps |

@@ -42,7 +42,10 @@ parks the account until `resetsAt` — not a guessed cooldown.
 
 ## Retries
 
-- 429 with a reset under 2 minutes: retried inline (up to 2×, honouring `retry-after`)
+- 429 with a short reset: retried inline (up to 2×, honouring `retry-after`), and the
+  account is parked with its exact reset time
+- `CLAUDEBRIDGE_WAIT_QUOTA` (240 s default) makes a request *wait out* a nearby reset
+  instead of failing — set it to `18000` to always block through the window
 - 429 with a long window: parked, request fails fast with `429`
 - Cloudflare/transport errors: retried on another account or the DOM transport
 - `login`: account flagged, next account tried
