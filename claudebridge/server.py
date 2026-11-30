@@ -221,19 +221,30 @@ def create_app(settings: Settings | None = None, *, transport=None, bridge: Brid
     def get_bridge(request: Request) -> Bridge:
         return request.app.state.bridge
 
-    def auth_error() -> JSONResponse:
+    def auth_error(request: Request | None = None) -> JSONResponse:
+        if request is not None:
+            headers = {
+                k: (v[:8] + "..." if k.lower().endswith("key") or k.lower() == "authorization" else v)
+                for k, v in request.headers.items()
+                if k.lower() in ("x-api-key", "authorization", "anthropic-version", "user-agent")
+            }
+            log.warning("401 for %s %s headers=%s", request.method, request.url.path, headers)
         return JSONResponse(error_body("invalid x-api-key", "authentication_error"), status_code=401)
 
     def authorized(request: Request) -> bool:
         token = settings.auth_token
         if not token:
             return True
-        provided = request.headers.get("x-api-key") or ""
-        if not provided:
-            header = request.headers.get("authorization") or ""
-            if header.lower().startswith("bearer "):
-                provided = header[7:].strip()
-        return provided == token
+        # Claude Code sends both a bearer token and a placeholder x-api-key, so
+        # either matching is enough
+        candidates: list[str] = []
+        header = request.headers.get("authorization") or ""
+        if header.lower().startswith("bearer "):
+            candidates.append(header[7:].strip())
+        api_key = request.headers.get("x-api-key") or ""
+        if api_key:
+            candidates.append(api_key)
+        return any(candidate == token for candidate in candidates)
 
     # -- meta ------------------------------------------------------------
     @app.get("/")
@@ -261,13 +272,13 @@ def create_app(settings: Settings | None = None, *, transport=None, bridge: Brid
     @app.get("/usage")
     async def usage(request: Request):
         if not authorized(request):
-            return auth_error()
+            return auth_error(request)
         return {"accounts": get_bridge(request).store.usage()}
 
     @app.get("/v1/models")
     async def list_models(request: Request):
         if not authorized(request):
-            return auth_error()
+            return auth_error(request)
         b = get_bridge(request)
         default = b.catalog.default()
         data = []
@@ -292,7 +303,7 @@ def create_app(settings: Settings | None = None, *, transport=None, bridge: Brid
     @app.get("/v1/models/{model_id:path}")
     async def get_model(model_id: str, request: Request):
         if not authorized(request):
-            return auth_error()
+            return auth_error(request)
         b = get_bridge(request)
         model = b.catalog.resolve(model_id)
         if model is None:
@@ -309,7 +320,7 @@ def create_app(settings: Settings | None = None, *, transport=None, bridge: Brid
     @app.post("/v1/messages/count_tokens")
     async def count_tokens(request: Request):
         if not authorized(request):
-            return auth_error()
+            return auth_error(request)
         body = await request.json()
         b = get_bridge(request)
         prompt = build_prompt(
@@ -325,7 +336,7 @@ def create_app(settings: Settings | None = None, *, transport=None, bridge: Brid
     @app.get("/v1/models/{model_id}")
     async def get_model(request: Request, model_id: str):
         if not authorized(request):
-            return auth_error()
+            return auth_error(request)
         b = get_bridge(request)
         target = b.catalog.resolve(model_id)
         if target is None:
@@ -336,7 +347,7 @@ def create_app(settings: Settings | None = None, *, transport=None, bridge: Brid
     @app.post("/v1/messages")
     async def messages(request: Request):
         if not authorized(request):
-            return auth_error()
+            return auth_error(request)
         try:
             payload = await request.json()
         except Exception:

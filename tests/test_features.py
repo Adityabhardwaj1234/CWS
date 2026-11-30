@@ -428,3 +428,22 @@ async def test_quota_reset_imminent_is_waited_out(settings):
         await bridge.stop()
     assert "".join(e.text for e in events if e.kind == "text") == "recovered"
     assert bridge.store.all()[0].status == "ok"
+
+
+async def test_placeholder_api_key_with_bearer_token(client_factory, settings):
+    """Claude Code sends a placeholder x-api-key plus the real bearer token."""
+    transport = FakeTransport(script=[["ok"]])
+    client, _ = await client_factory(transport)
+    settings.auth_token = "real-token"
+    response = await client.post(
+        "/v1/messages",
+        json=body(stream=False),
+        headers={"x-api-key": "sk-ant-placeholder", "authorization": "Bearer real-token"},
+    )
+    assert response.status_code == 200
+    wrong = await client.post(
+        "/v1/messages",
+        json=body(stream=False),
+        headers={"x-api-key": "sk-ant-placeholder", "authorization": "Bearer nope"},
+    )
+    assert wrong.status_code == 401

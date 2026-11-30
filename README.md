@@ -101,10 +101,13 @@ python -m claudebridge serve            # http://127.0.0.1:8787
 
 ```bash
 python -m claudebridge accounts add --name main   # log in once, in a real window
-python -m claudebridge serve --token secret       # start the API
-python -m claudebridge install --token secret     # point Claude Code at it
+python -m claudebridge serve --token secret       # start the API (writes data/token.txt)
+python -m claudebridge install                    # point Claude Code at it (uses that token)
 claude -p "create hello.txt with the text hi"     # done
 ```
+
+`install` reuses `data/token.txt`, so `--token` is only needed when the token lives
+elsewhere. Needs quota left — check `python -m claudebridge usage` first.
 
 Day-to-day recipes (services, backups, client SDKs): [docs/USAGE.md](docs/USAGE.md).
 Claude Code specifics and limits: [docs/CLAUDE-CODE.md](docs/CLAUDE-CODE.md).

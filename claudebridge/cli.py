@@ -110,6 +110,13 @@ async def cmd_serve(args, settings: Settings) -> int:
     if args.token:
         settings.auth_token = args.token
     settings.validate()
+    if settings.auth_token:
+        # remember it so `install` can pick it up without a flag
+        try:
+            _token_file().parent.mkdir(parents=True, exist_ok=True)
+            _token_file().write_text(settings.auth_token, "utf-8")
+        except Exception:
+            pass
 
     app = create_app(settings)
     config = uvicorn.Config(
@@ -124,7 +131,7 @@ async def cmd_serve(args, settings: Settings) -> int:
     server = uvicorn.Server(config)
     print(f"\n  claudebridge {__version__}  ->  http://{settings.host}:{settings.port}")
     print(f"  admin:  http://{settings.host}:{settings.port}/admin")
-    print(f"  claude code env:")
+    print(f"  claude code env (python -m claudebridge install writes these):")
     print(f"    ANTHROPIC_BASE_URL=http://{settings.host}:{settings.port}")
     print(f"    ANTHROPIC_AUTH_TOKEN={settings.auth_token or 'not-required'}\n")
     await server.serve()
@@ -417,6 +424,17 @@ async def cmd_selftest(args, settings: Settings) -> int:
         await bridge.stop()
 
 
+def _token_file() -> Path:
+    return Path(Settings.from_env().data_dir) / "token.txt"
+
+
+def _saved_token() -> str:
+    try:
+        return _token_file().read_text("utf-8").strip()
+    except Exception:
+        return ""
+
+
 def _claude_settings_path() -> Path:
     override = os.environ.get("CLAUDE_CONFIG_DIR")
     base = Path(override) if override else Path.home() / ".claude"
@@ -458,7 +476,7 @@ async def cmd_install(args, settings: Settings) -> int:
     base_url = args.base_url or f"http://{settings.host}:{settings.port}"
     model = args.model or _model_choice(settings, "sonnet") or "claude-sonnet-4-5-20250929"
     small = args.small_model or _model_choice(settings, "haiku") or "claude-haiku-4-5-20251001"
-    token = settings.auth_token or "claudebridge"
+    token = args.token or settings.auth_token or _saved_token() or "claudebridge"
 
     path.parent.mkdir(parents=True, exist_ok=True)
     data: dict = {}
@@ -557,6 +575,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     install = sub.add_parser("install", help="point Claude Code at the bridge (settings.json)")
     install.add_argument("--base-url")
+    install.add_argument("--token", help="API token the server runs with")
     install.add_argument("--model")
     install.add_argument("--small-model")
     install.add_argument("--remove", action="store_true")
