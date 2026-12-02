@@ -11,3 +11,4 @@ tests/.live/
 prompts/
 report.txt
 *.log
+tests/.setuptest/
