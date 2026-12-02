@@ -75,9 +75,15 @@ class QuotaSnapshot:
             "windows": [w.as_dict() for w in self.windows.values()],
         }
 
+    @property
+    def expired(self) -> bool:
+        return bool(self.resets_at) and self.resets_at <= time.time()
+
     def describe(self) -> str:
         if not self.exhausted:
             return "usage available"
+        if self.expired:
+            return f"{self.label} window has reset"
         wait = max(0.0, self.resets_at - time.time())
         hours, minutes = divmod(int(wait // 60), 60)
         when = f"{hours}h{minutes:02d}m" if hours else f"{minutes}m"

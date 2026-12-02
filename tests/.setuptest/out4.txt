@@ -1,0 +1,26 @@
+
+  claudebridge - run Claude Code on your claude.ai account
+  -----------------------------------------------------
+
+[1/7] python ok
+[2/7] packages ok
+[3/7] chromium ok
+[4/7] token + Claude Code settings ok
+[5/7] starting the bridge...
+[6/7] choose the folder to work in
+    folder: C:\Users\MY PC\OneDrive\Desktop\CWS\tests\.setuptest
+[7/7] choose a model
+   1. Opus 5.5
+   2. Sonnet 5.5
+   3. Haiku 5.5
+   4. Fable 5.2
+   5. Fable 5.1
+   6. Fable 5
+   7. Opus 5
+   8. Sonnet 5
+   9. Opus 4.8
+   10. Opus 4.7
+   11. Opus 4.6
+   12. Sonnet 4.6
+   13. Opus 3
+number, or a model id [2]: The syntax of the command is incorrect.

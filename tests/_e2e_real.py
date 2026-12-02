@@ -34,11 +34,16 @@ def main():
                     log(f"health: {json.loads(r.read())}"); break
             except Exception:
                 time.sleep(1)
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/usage", timeout=5) as r:
+        usage_request = urllib.request.Request(
+            f"http://127.0.0.1:{port}/usage", headers={"x-api-key": "e2e"}
+        )
+        with urllib.request.urlopen(usage_request, timeout=5) as r:
             usage = json.loads(r.read())
+        now = time.time()
         exhausted = [
             a for a in usage.get("accounts", [])
             if (a.get("quota") or {}).get("exhausted")
+            and float((a.get("quota") or {}).get("resets_at") or 0) > now
         ]
         if exhausted:
             q = exhausted[0]["quota"]

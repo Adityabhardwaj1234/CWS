@@ -31,6 +31,14 @@ def _int(value: str | None, default: int) -> int:
         return default
 
 
+def _token_from_file(data_dir: Path) -> str:
+    """`data/token.txt` is the shared source of truth for the API token."""
+    try:
+        return (Path(data_dir) / "token.txt").read_text("utf-8").strip()
+    except Exception:
+        return ""
+
+
 def _float(value: str | None, default: float) -> float:
     try:
         return float(str(value).strip())
@@ -105,6 +113,10 @@ class Settings:
 
     def state_path(self, account_id: str) -> Path:
         return self.accounts_dir / account_id / "state.json"
+
+    def token(self) -> str:
+        """Required client token: env/session value, else ``data/token.txt``."""
+        return self.auth_token or _token_from_file(self.data_dir)
 
     def ensure_dirs(self) -> None:
         for path in (self.data_dir, self.accounts_dir, self.log_dir):

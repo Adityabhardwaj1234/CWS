@@ -110,7 +110,7 @@ async def cmd_serve(args, settings: Settings) -> int:
     if args.token:
         settings.auth_token = args.token
     settings.validate()
-    if settings.auth_token:
+    if args.token:
         # remember it so `install` can pick it up without a flag
         try:
             _token_file().parent.mkdir(parents=True, exist_ok=True)

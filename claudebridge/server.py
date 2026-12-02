@@ -232,7 +232,7 @@ def create_app(settings: Settings | None = None, *, transport=None, bridge: Brid
         return JSONResponse(error_body("invalid x-api-key", "authentication_error"), status_code=401)
 
     def authorized(request: Request) -> bool:
-        token = settings.auth_token
+        token = settings.token()
         if not token:
             return True
         # Claude Code sends both a bearer token and a placeholder x-api-key, so
@@ -432,7 +432,7 @@ def create_app(settings: Settings | None = None, *, transport=None, bridge: Brid
         default = b.catalog.default()
         html = (
             ADMIN_HTML.replace("__PORT__", str(b.settings.port))
-            .replace("__TOKEN__", b.settings.auth_token or "not-required")
+            .replace("__TOKEN__", b.settings.token() or "not-required")
             .replace("__MODEL__", default.id if default else "claude-sonnet-4-5")
         )
         return HTMLResponse(html)

@@ -42,20 +42,24 @@ class Account:
     meta: dict[str, Any] = field(default_factory=dict)
 
     # -- state helpers ----------------------------------------------------
-    def refresh(self, now: float | None = None) -> None:
+    def refresh(self, now: float | None = None) -> bool:
+        """Clear an expired cooldown. Returns True when the account changed."""
         now = time.time() if now is None else now
-        if (
-            self.status in (STATUS_LIMITED, STATUS_ERROR, STATUS_NEEDS_LOGIN)
-            and self.reset_at
-            and now >= self.reset_at
-        ):
+        if self.status in (STATUS_LIMITED, STATUS_ERROR) and self.reset_at and now >= self.reset_at:
             self.status = STATUS_OK
             self.reason = ""
             self.reset_at = 0.0
+            return True
+        return False
 
     @property
     def usable(self) -> bool:
-        return not self.disabled and self.status == STATUS_OK
+        if self.disabled or self.status == STATUS_NEEDS_LOGIN:
+            return False
+        if self.status == STATUS_OK:
+            return True
+        # a cooldown that has run out is no longer a reason to skip the account
+        return self.cooldown_left() <= 0
 
     def cooldown_left(self, now: float | None = None) -> float:
         now = time.time() if now is None else now
@@ -107,8 +111,7 @@ class AccountStore:
 
     # -- queries ------------------------------------------------------------
     def all(self) -> list[Account]:
-        for acct in self._accounts.values():
-            acct.refresh()
+        self._expire()
         return sorted(self._accounts.values(), key=lambda a: a.created)
 
     def get(self, account_id: str) -> Account | None:
@@ -126,7 +129,13 @@ class AccountStore:
     def __len__(self) -> int:
         return len(self._accounts)
 
+    def _expire(self) -> None:
+        """Promote accounts whose cooldown has run out (persisted once)."""
+        if any(acct.refresh() for acct in self._accounts.values()):
+            self._save()
+
     def summary(self) -> dict[str, Any]:
+        self._expire()
         accounts = self.all()
         usable = [a for a in accounts if a.usable]
         return {
@@ -140,6 +149,7 @@ class AccountStore:
 
     def usage(self) -> list[dict[str, Any]]:
         """Per-account quota report (last observed windows + reset countdown)."""
+        self._expire()
         out: list[dict[str, Any]] = []
         for acct in self.all():
             quota = acct.meta.get("quota") if isinstance(acct.meta, dict) else None

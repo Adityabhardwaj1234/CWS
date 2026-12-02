@@ -41,7 +41,14 @@ _Run 2026-11-30 16:09 (account limited, 2h41m left in the window):_
 - [x] live `POST /v1/messages` while limited → `event: error` with
       `rate_limit_error`, `retry in 155m`, account parked at the parsed reset
       (`resets_at` 1796044800) — no hang, no 529
-- [ ] `python -m claudebridge selftest "Reply with exactly: bridge works"`
+_Run 2026-11-30 18:11 (window had reset, quota live):_
+
+- [x] `selftest "Reply with exactly: bridge works"` → `bridge works` in 35 s
+- [x] `--backend dom` selftest → `dom works` in 22 s
+- [x] `tests/_e2e_real.py` **write / read / bash all ok** with the real Claude Code CLI
+      (`hello.txt` created with `bridge works`, secret read back, `bash-works` output)
+- [ ] `continue` / `long` scenarios — these hit 429; the free 5-hour window ran out
+      after the three scenarios above (~4 messages). Rerun when `usage` is clear.
 - [ ] `CLAUDEBRIDGE_BACKEND=dom python -m claudebridge selftest "Reply with exactly: dom works"`
 - [ ] `python tests/_e2e_real.py` → write / read / bash / continue / long all `ok: true`
       plus `hello.txt` containing `bridge works`
