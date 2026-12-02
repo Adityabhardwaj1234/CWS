@@ -97,9 +97,14 @@ Then start the bridge:
 python -m claudebridge serve            # http://127.0.0.1:8787
 ```
 
-## Quick start
+## Quick start (Windows, one click)
 
-```bash
+Double-click **`setup.bat`**. It installs what is missing, creates the token, starts the
+bridge, lets you pick a working folder in Explorer, lists the account's live models to
+choose from, and opens Claude Code on that folder with the chosen model. It warns first
+if the free window is spent, and it is safe to run again.
+
+```
 python -m claudebridge accounts add --name main   # log in once, in a real window
 python -m claudebridge serve --token secret       # start the API (writes data/token.txt)
 python -m claudebridge install                    # point Claude Code at it (uses that token)
@@ -135,6 +140,10 @@ claude
 
 `ANTHROPIC_MODEL` may be any Anthropic model id or alias — it is resolved to a model
 the logged-in account can actually use (see [Models](#models)).
+
+`setup.bat` writes nothing outside `data/` and `~/.claude/settings.json` (backed up if
+invalid) and can be re-run any time. The manual steps below are for macOS/Linux or for
+fine control.
 
 ## Adding accounts
 
