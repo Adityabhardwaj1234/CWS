@@ -118,6 +118,12 @@ async def cmd_serve(args, settings: Settings) -> int:
         except Exception:
             pass
 
+    if not _port_free(settings.host, settings.port):
+        print(f"  port {settings.port} is already in use.")
+        print("  if it is an old bridge, stop it with: taskkill /F /PID <pid>")
+        print(f"  or start on another port: python -m claudebridge serve --port {settings.port + 1}")
+        return 1
+
     app = create_app(settings)
     config = uvicorn.Config(
         app,
@@ -422,6 +428,18 @@ async def cmd_selftest(args, settings: Settings) -> int:
         return 0
     finally:
         await bridge.stop()
+
+
+def _port_free(host: str, port: int) -> bool:
+    import socket
+
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind(("127.0.0.1" if host in ("0.0.0.0", "") else host, port))
+            return True
+        except OSError:
+            return False
 
 
 def _token_file() -> Path:
